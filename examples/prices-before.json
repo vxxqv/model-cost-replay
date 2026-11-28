@@ -1,0 +1,6 @@
+{
+  "currency": "USD",
+  "models": [
+    {"model": "demo/mini", "rates": {"input": "2", "cache_read": "0.50", "cache_write": "2.50", "output": "8"}}
+  ]
+}
