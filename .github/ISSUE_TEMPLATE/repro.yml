@@ -1,0 +1,22 @@
+name: Report unexpected results
+description: Report an incorrect result or an input the CLI cannot read
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Tool version and operating system
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal example
+      description: Include the command and a small fictional usage and price pair that demonstrates the mismatch. Keep private data out.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed behavior
+    validations:
+      required: true
