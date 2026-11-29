@@ -36,5 +36,8 @@ describe why the four categories need distinct rates.
 
 The text summary prints the currency and exact totals. `--json` also includes
 each case, call counts, SHA-256 hashes of all inputs and any budget violations.
-Monetary values are decimal strings. The CLI returns 0 for success, 1 for an
-exceeded cap and 2 for invalid input or an unreadable file.
+Monetary values are decimal strings. Rates accept up to eight fractional digits.
+Use the full reported precision of up to fourteen fractional digits with
+`--budget` and `--max-increase`. A cost equal to its cap passes. The CLI
+returns 0 for success, 1 for an exceeded cap and 2 for invalid input or an
+unreadable file.
