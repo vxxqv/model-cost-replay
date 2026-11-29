@@ -9,15 +9,19 @@ import (
 
 const ratePlaces = 8
 const costPlaces = ratePlaces + 6
+const maxRateWholePlaces = 12
 
-var decimal = regexp.MustCompile("^[0-9]{1,12}(\\.[0-9]{1,8})?$")
+var decimal = regexp.MustCompile("^[0-9]+(\\.[0-9]+)?$")
 
 // fixedPoint keeps prices and totals exact, including sub-cent differences.
 func fixedPoint(value string, places int) (*big.Int, error) {
-	if !decimal.MatchString(value) {
-		return nil, fmt.Errorf("%q must be a nonnegative decimal with up to eight fractional digits", value)
-	}
 	whole, fraction, _ := strings.Cut(value, ".")
+	if !decimal.MatchString(value) || len(fraction) > places {
+		return nil, fmt.Errorf("%q must be a nonnegative decimal with up to %d fractional digits", value, places)
+	}
+	if places == ratePlaces && len(whole) > maxRateWholePlaces {
+		return nil, fmt.Errorf("%q must have at most %d digits before the decimal point", value, maxRateWholePlaces)
+	}
 	units, _ := new(big.Int).SetString(whole+fraction+strings.Repeat("0", places-len(fraction)), 10)
 	return units, nil
 }

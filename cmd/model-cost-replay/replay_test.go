@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -53,6 +55,53 @@ func TestBudgetAndIncreaseGates(t *testing.T) {
 			}
 			if exit == 1 && !strings.Contains(output.String(), "FAIL "+tc.flag) {
 				t.Fatalf("missing gate diagnosis: %s", &output)
+			}
+		})
+	}
+}
+
+func TestGatesAcceptExactReportedCosts(t *testing.T) {
+	for _, tc := range []struct {
+		name, rate, tokens, exact, below string
+	}{
+		{"fractional", "0.00000001", "2", "0.00000000000002", "0.00000000000001"},
+		{"large", "999999999999", "1000000000000", "999999999999000000", "999999999998999999.99999999999999"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			folder := t.TempDir()
+			write := func(name, content string) string {
+				t.Helper()
+				path := filepath.Join(folder, name)
+				if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+					t.Fatal(err)
+				}
+				return path
+			}
+			const row = `{"case":"x","model":"m","input_tokens":%s,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":0}`
+			baseline := write("baseline.jsonl", fmt.Sprintf(row, "0"))
+			candidate := write("candidate.jsonl", fmt.Sprintf(row, tc.tokens))
+			price := write("prices.json", fmt.Sprintf(`{"currency":"USD","models":[{"model":"m","rates":{"input":"%s","cache_read":"0","cache_write":"0","output":"0"}}]}`, tc.rate))
+			args := []string{"--baseline", baseline, "--candidate", candidate, "--baseline-prices", price, "--candidate-prices", price, "--json"}
+			for _, gate := range []string{"--budget", "--max-increase"} {
+				for _, test := range []struct {
+					amount string
+					want   int
+				}{{tc.exact, 0}, {tc.below, 1}, {"0.000000000000001", 2}} {
+					var stdout, stderr bytes.Buffer
+					if code := run(append(args, gate, test.amount), &stdout, &stderr); code != test.want {
+						t.Fatalf("%s %s: exit %d, want %d: %s %s", gate, test.amount, code, test.want, &stdout, &stderr)
+					}
+					if test.want == 2 {
+						continue
+					}
+					var result report
+					if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
+						t.Fatal(err)
+					}
+					if result.Totals.Candidate != tc.exact || result.Totals.TotalChange != tc.exact || len(result.Violations) != test.want {
+						t.Fatalf("%s %s: unexpected report %+v", gate, test.amount, result)
+					}
+				}
 			}
 		})
 	}
