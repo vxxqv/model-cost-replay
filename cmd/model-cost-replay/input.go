@@ -53,7 +53,7 @@ func readPrices(data []byte) (prices, error) {
 			Rates map[string]string `json:"rates"`
 		} `json:"models"`
 	}
-	if err := strictDecode(data, &card); err != nil {
+	if err := strictDecode(bytes.TrimPrefix(data, []byte("\uFEFF")), &card); err != nil {
 		return prices{}, err
 	}
 	if !currencyCode.MatchString(card.Currency) || len(card.Models) == 0 {
@@ -85,7 +85,7 @@ func readPrices(data []byte) (prices, error) {
 
 func readUsage(data []byte) (map[string][]usage, error) {
 	rows := make(map[string][]usage)
-	scanner := bufio.NewScanner(bytes.NewReader(data))
+	scanner := bufio.NewScanner(bytes.NewReader(bytes.TrimPrefix(data, []byte("\uFEFF"))))
 	line := 0
 	for scanner.Scan() {
 		line++
