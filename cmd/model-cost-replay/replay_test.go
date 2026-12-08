@@ -139,3 +139,19 @@ func TestCLIInputError(t *testing.T) {
 		t.Fatalf("missing arguments exited %d", code)
 	}
 }
+
+func TestUTF8BOMAtStartOfInputFiles(t *testing.T) {
+	const row = `{"case":"x","model":"m","input_tokens":8,"cache_read_tokens":0,"cache_write_tokens":0,"output_tokens":3}`
+	const card = `{"currency":"USD","models":[{"model":"m","rates":{"input":"1","cache_read":"2","cache_write":"3","output":"4"}}]}`
+	rows, usageErr := readUsage([]byte("\uFEFF" + row + "\n"))
+	if usageErr != nil || len(rows["x"]) != 1 || rows["x"][0].tokens() != [4]int64{8, 0, 0, 3} {
+		t.Fatalf("usage with an initial UTF-8 BOM: %v %v", rows, usageErr)
+	}
+	prices, pricesErr := readPrices([]byte("\uFEFF" + card))
+	if pricesErr != nil || prices.currency != "USD" || len(prices.models) != 1 {
+		t.Fatalf("prices with an initial UTF-8 BOM: %v %v", prices, pricesErr)
+	}
+	if _, err := readUsage([]byte(row + "\n\uFEFF" + row)); err == nil {
+		t.Fatal("accepted a BOM inside the usage file")
+	}
+}
