@@ -1,3 +1,14 @@
+# Changelog
+
+## 0.1.2
+
+- Read UTF-8 price cards and usage logs saved with a leading byte-order mark.
+- Keep the original input bytes in the receipt hashes.
+
+## 0.1.1
+
+- See the [0.1.1 release](https://github.com/vxxqv/model-cost-replay/releases/tag/v0.1.1) for the previous patch.
+
 # Model Cost Replay changelog
 
 ## 0.1.1
